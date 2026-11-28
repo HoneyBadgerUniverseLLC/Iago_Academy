@@ -1,3 +1,5 @@
+<p align="center"><img src="hb-classic-banner.svg" alt="Iago — Reversi for the desktop; Honey Badger Universe" width="960"></p>
+
 # Iago
 
 **Reversi, refined.** A polished Reversi (Othello) game for the desktop, written in
