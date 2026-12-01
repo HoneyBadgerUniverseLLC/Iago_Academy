@@ -2,6 +2,8 @@
 
 # Iago
 
+*Honey Badger Universe LLC*
+
 **Reversi, refined.** A polished Reversi (Othello) game for the desktop, written in
 Python and pygame: a real search engine with five difficulty levels, a modern themed
 interface with a responsive layout, and a full record of everything you play.
