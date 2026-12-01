@@ -1,4 +1,4 @@
-<p align="center"><img src="hb-classic-banner.svg" alt="Iago — Reversi for the desktop; Honey Badger Universe" width="960"></p>
+<p align="center"><img src="hb-classic-banner.svg" alt="Iago — Reversi for the desktop; Honey Badger Universe LLC" width="960"></p>
 
 # Iago
 
@@ -223,4 +223,4 @@ formatting, lint, types, pylint, the layering rules and a wheel build.
 
 ## License
 
-MIT — see [LICENSE](LICENSE). © 2025 Honey Badger Universe.
+MIT — see [LICENSE](LICENSE). © 2025 Honey Badger Universe LLC.

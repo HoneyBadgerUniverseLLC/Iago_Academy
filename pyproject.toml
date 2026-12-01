@@ -9,7 +9,7 @@ description = "A deluxe Reversi (Othello) game with a strong engine and a modern
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [{ name = "Honey Badger Universe" }]
+authors = [{ name = "Honey Badger Universe LLC" }]
 keywords = ["reversi", "othello", "board-game", "pygame", "ai"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
