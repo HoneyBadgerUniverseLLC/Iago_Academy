@@ -4,6 +4,33 @@ All notable changes to Iago. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [5.0.0-beta.1] — Native edition, first beta
+
+The native Rust edition becomes playable. It is a separate application from the
+Python edition, which stays at 4.0.1 and is unchanged; both share the same rules
+and the same evaluation, and the native engine reproduces the Python score
+exactly over 578 recorded positions.
+
+### Added
+
+- Portable `no_std` engine (Rust 1.85, no dependencies, no allocator, no clock):
+  rules for 6×6, 8×8 and 10×10, Python-parity evaluation, principal-variation
+  search with a whole-position transposition table, exact endgames, bounded
+  principal variation, seeded noise, five difficulty presets and a validated
+  opening book.
+- Native desktop application (Rust 1.95, egui/eframe) with a Contemporary Classic
+  appearance, high-contrast and reduced-motion settings, keyboard play, hints,
+  undo and redo, and three play modes.
+- Versioned autosave format, written atomically and validated move by move on
+  load; `IAGO_DATA_DIR` overrides its location.
+- macOS bundle script, licence inventory and native CI workflow.
+
+### Notes
+
+Not yet released: no tag or package exists. Signing and notarisation, a Linux
+run, cross-platform builds and the owner's interactive acceptance are still
+outstanding. See `docs/releases/5.0.0-beta.1.md`.
+
 ## [4.0.1] — Maintenance candidate
 
 - Replace a timer-resolution-dependent Windows test with deterministic clock checks.

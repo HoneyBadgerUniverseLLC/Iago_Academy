@@ -250,4 +250,9 @@ notarisation, an actual Linux run (CI or a machine), interactive acceptance of
 the pointer and keyboard paths by the owner, settings persistence (only the game
 is saved), and any measurement of preset strength.
 
+Release notes for the candidate are written in
+`docs/releases/5.0.0-beta.1.md`, and the changelog carries a matching beta
+entry. Nothing is tagged, published or pushed; the exact commands, kept for the
+owner, are at the end of those notes.
+
 Acceptance gate: stop for owner approval of the beta candidate.
