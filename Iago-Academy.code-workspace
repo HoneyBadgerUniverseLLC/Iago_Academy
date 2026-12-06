@@ -1,0 +1,30 @@
+{
+  "folders": [
+    {
+      "name": "Iago Academy — native",
+      "path": "."
+    }
+  ],
+  "settings": {
+    "files.exclude": {
+      "**/target": true,
+      "**/__pycache__": true
+    },
+    "search.exclude": {
+      "**/target": true,
+      "**/.venv": true
+    },
+    "rust-analyzer.linkedProjects": [
+      "native/Cargo.toml"
+    ],
+    "chat.promptFilesLocations": {
+      ".github/prompts": true
+    }
+  },
+  "extensions": {
+    "recommendations": [
+      "rust-lang.rust-analyzer",
+      "github.copilot-chat"
+    ]
+  }
+}

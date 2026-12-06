@@ -1,0 +1,6 @@
+---
+description: Qualify and package native Iago Academy 5.0
+---
+# Release candidate and stable gate
+
+After accepted features, freeze scope. Verify actual exact commit, Rust 1.85 core, desktop compiler and pinned dependencies, dependency license/security review, SBOM if appropriate, fmt/clippy, debug/release, conformance and parity, parser adversarial tests, responsiveness, long play and lifecycle/resource tests. Build native macOS Apple Silicon/Intel where supported, Windows and Linux artifacts with platform-specific desktop icons, launchers and install/uninstall instructions. Prefer sensible standalone macOS app bundle, Windows installer/portable distribution, Linux packages/AppImage where qualified; no signing/notarization claims or bypass instructions. Check exact installed binaries and real interactive workflows, record OS versions and limitations. Use existing published Python release as fallback, preserve v4.0.1 assets and tags. Prepare README, local help, migration guide, changelog, licensing, checksums, release notes in casual factual voice. No release unless owner approves the exact candidate. When authorized publish only verified assets, independently download and verify hashes; do not rewrite tags.

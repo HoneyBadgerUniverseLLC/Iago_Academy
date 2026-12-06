@@ -9,3 +9,7 @@ for all Honey Badger Universe operating systems, GNU/Hurd and FreeBSD.
 Keep the portable rules engine independent of egui, operating-system services
 and platform-specific code. Use target-appropriate native front ends and
 shared conformance fixtures. Preserve the stable Python edition during migration.
+
+## Coding agent handoff
+
+Read START-HERE.md, .github/copilot-instructions.md and docs/NATIVE-STATUS.md. Run the active milestone prompt in .github/prompts/ and record evidence. Stop at acceptance gates; preserve the stable release.
