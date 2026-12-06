@@ -8,7 +8,6 @@ use iago_engine::levels::get_level;
 
 fn request(position: Position, level: u8, time_limit: Duration, slots: usize) -> Request {
     Request {
-        token: 0,
         position,
         level: get_level(level),
         seed: 1234,

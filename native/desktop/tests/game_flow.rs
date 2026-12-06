@@ -22,7 +22,6 @@ fn computer_against_computer_plays_a_whole_game() {
             Turn::Engine => {
                 let level = game.level();
                 let token = worker.start(Request {
-                    token: 0,
                     position: game.position(),
                     level,
                     seed: game.next_seed(),

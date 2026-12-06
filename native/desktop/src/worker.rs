@@ -21,10 +21,10 @@ use iago_engine::Position;
 use iago_engine::levels::Level;
 use iago_engine::search::{Entry, search};
 
-/// One unit of work for the engine.
+/// One unit of work for the engine. The token is assigned by [`Worker::start`],
+/// so a caller cannot pick one that is already in flight.
 #[derive(Clone, Copy, Debug)]
 pub struct Request {
-    pub token: u64,
     pub position: Position,
     pub level: &'static Level,
     pub seed: u64,

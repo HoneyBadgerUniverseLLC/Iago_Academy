@@ -220,7 +220,6 @@ impl IagoApp {
         let level = self.game.level();
         let seed = self.game.next_seed();
         let request = Request {
-            token: 0,
             position: self.game.position(),
             level,
             seed,
@@ -238,7 +237,6 @@ impl IagoApp {
         }
         let level = iago_engine::levels::get_level(4);
         let request = Request {
-            token: 0,
             position: self.game.position(),
             level,
             seed: self.game.seed(),
