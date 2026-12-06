@@ -1,4 +1,4 @@
-use iago_engine::{perft, Error, Player, Position};
+use iago_engine::{perft, perft_checked, Error, Player, Position, MAX_PERFT_DEPTH};
 fn hex(s: &str) -> u128 {
     u128::from_str_radix(s, 16).unwrap()
 }
@@ -70,4 +70,18 @@ fn invalid_inputs_and_all_sizes() {
         assert_eq!(q.score(), (4, 1));
         assert_eq!(q.turn(), Player::White);
     }
+}
+
+#[test]
+fn perft_depth_is_guarded() {
+    let p = Position::new(8).unwrap();
+    assert_eq!(
+        perft_checked(p, MAX_PERFT_DEPTH),
+        Ok(perft(p, MAX_PERFT_DEPTH))
+    );
+    assert_eq!(
+        perft_checked(p, MAX_PERFT_DEPTH + 1),
+        Err(Error::DepthTooLarge)
+    );
+    assert_eq!(perft_checked(p, 255), Err(Error::DepthTooLarge));
 }

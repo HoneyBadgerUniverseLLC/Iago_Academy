@@ -1,7 +1,14 @@
-//! Reversi rules for 6, 8 and 10 square boards. No UI or runtime dependencies.
+//! Reversi rules for 6, 8 and 10 square boards, plus a portable search engine.
+//!
+//! No UI, no runtime dependencies, no allocator, no clock. The caller supplies
+//! the transposition table, the principal-variation buffer and a cancellation
+//! callback, so the same code runs on a desktop and on a constrained target.
 #![no_std]
 #![forbid(unsafe_code)]
 
+pub mod book;
+pub mod eval;
+pub mod levels;
 pub mod search;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -24,6 +31,8 @@ pub enum Error {
     InvalidPosition,
     IllegalMove,
     IllegalPass,
+    /// A perft depth beyond the documented safe limit was requested.
+    DepthTooLarge,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -203,7 +212,16 @@ impl Position {
     }
 }
 
+/// Deepest perft the engine will run without a node budget.
+///
+/// Depth 6 on an 8×8 board is 8,200 leaves and instantaneous; depth 10 is about
+/// 700 million and would stall a machine for minutes, so anything beyond this
+/// must go through [`perft_checked`] and a caller that understands the cost.
+pub const MAX_PERFT_DEPTH: u8 = 8;
+
 /// Number of leaf positions after depth placements (forced passes do not consume depth).
+///
+/// Unchecked: prefer [`perft_checked`] in user-facing code.
 pub fn perft(position: Position, depth: u8) -> u64 {
     if depth == 0 || position.is_terminal() {
         return 1;
@@ -219,4 +237,12 @@ pub fn perft(position: Position, depth: u8) -> u64 {
         total += perft(position.play(index).expect("legal move"), depth - 1);
     }
     total
+}
+
+/// Perft with a depth guard, for anything reachable from a user interface.
+pub fn perft_checked(position: Position, depth: u8) -> Result<u64, Error> {
+    if depth > MAX_PERFT_DEPTH {
+        return Err(Error::DepthTooLarge);
+    }
+    Ok(perft(position, depth))
 }

@@ -173,3 +173,4 @@ screenshot*.png
 .ipynb_checkpoints/
 # Native Rust build output
 /native/target/
+/native/desktop/target/

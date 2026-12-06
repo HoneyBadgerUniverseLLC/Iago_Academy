@@ -1,0 +1,8 @@
+# Python v4.0.1 terminal_score fixtures.
+own_discs,other_discs,score
+40,24,100016000
+10,54,-100044000
+32,32,0
+33,31,100002000
+0,64,-100064000
+64,0,100064000
