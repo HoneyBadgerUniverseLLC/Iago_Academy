@@ -133,7 +133,8 @@ Contemporary Classic palette, renders the 8×8 board with coordinates, legal
 move dots, the two starting discs, the move list (d3, c4, f5, e6), the engine
 panel and the status line; idle CPU is 0.0 % with no CPU time accumulated over
 six seconds, so nothing repaints when nothing happens. Board geometry was
-measured from a screen capture: the grid is 618×618 px and square.
+measured from a screen capture: the grid is 618×618 px and square. The
+candidate window is recorded as `docs/images/native-alpha2-candidate.png`.
 
 The automatic half of the interface was exercised in the real window with a
 temporary build that starts in computer-against-computer mode: two complete
