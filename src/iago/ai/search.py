@@ -15,6 +15,7 @@ from __future__ import annotations
 import random
 import time
 from dataclasses import dataclass, field
+from threading import Event
 from typing import Callable, Dict, List, Optional, Tuple
 
 from ..core.bitboard import Geometry, Position, geometry_for, iter_bits
@@ -120,6 +121,7 @@ class Searcher:
         size: int = DEFAULT_BOARD_SIZE,
         table_limit: int = 600_000,
         seed: Optional[int] = None,
+        cancel_event: Optional[Event] = None,
     ) -> None:
         self.size = size
         self.geometry: Geometry = geometry_for(size)
@@ -129,6 +131,7 @@ class Searcher:
         self.nodes = 0
         self._deadline = float("inf")
         self._cancelled = False
+        self._cancel_event = cancel_event
         self._node_limit = 0
         self._history: Dict[int, int] = {}
         self._killers: List[List[int]] = []
@@ -152,6 +155,11 @@ class Searcher:
 
     def cancel(self) -> None:
         self._cancelled = True
+
+    def _is_cancelled(self) -> bool:
+        return self._cancelled or (
+            self._cancel_event is not None and self._cancel_event.is_set()
+        )
 
     def search(
         self,
@@ -241,7 +249,7 @@ class Searcher:
         if (
             limits.time_limit > 0
             and empties <= limits.endgame_empties
-            and not self._cancelled
+            and not self._is_cancelled()
             and time.perf_counter() < self._deadline
         ):
             self._exact_mode = True
@@ -350,7 +358,7 @@ class Searcher:
         alpha_original = alpha
 
         for order, index in enumerate(ordered):
-            if self._cancelled:
+            if self._is_cancelled():
                 raise SearchTimeout
             child = position.apply_index(index)
             if order == 0:
@@ -531,7 +539,7 @@ class Searcher:
     # ------------------------------------------------------------------
 
     def _check_time(self) -> None:
-        if self._cancelled or time.perf_counter() >= self._deadline:
+        if self._is_cancelled() or time.perf_counter() >= self._deadline:
             raise SearchTimeout
 
     def _time_fraction(self, started: float) -> float:

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import time
-
 import pytest
 
 from iago.app.session import ClockState, Session
@@ -176,9 +174,9 @@ def test_play_pending_pass_switches_player_when_stuck(session):
 
 
 def test_elapsed_grows(session):
-    start = session.elapsed()
-    time.sleep(0.01)
-    assert session.elapsed() > start
+    start = session.started_at
+    assert session.elapsed(now=start) == 0.0
+    assert session.elapsed(now=start + 0.125) == pytest.approx(0.125)
 
 
 # ---------------------------------------------------------------------------

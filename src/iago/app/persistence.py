@@ -8,6 +8,7 @@ or ``saved_game.json`` from Iago 3.0 still loads.
 from __future__ import annotations
 
 import json
+import math
 import os
 import tempfile
 from dataclasses import dataclass, field
@@ -36,6 +37,7 @@ logger = get_logger("app.persistence")
 SAVE_SCHEMA = 4
 SETTINGS_SCHEMA = 2
 STATS_SCHEMA = 2
+MAX_JSON_BYTES = 4 * 1024 * 1024
 
 
 # ---------------------------------------------------------------------------
@@ -56,7 +58,7 @@ def atomic_write_json(path: Path, payload: Dict[str, Any]) -> None:
             stream.flush()
             os.fsync(stream.fileno())
         os.replace(temp_name, path)
-    except OSError:
+    except (OSError, TypeError, ValueError):
         try:
             os.unlink(temp_name)
         except OSError:  # pragma: no cover - best effort cleanup
@@ -68,14 +70,18 @@ def read_json(path: Path) -> Dict[str, Any]:
     """Read a JSON object, raising :class:`SaveFileError` on any problem."""
 
     try:
-        text = path.read_text(encoding="utf-8")
+        with path.open("rb") as stream:
+            raw = stream.read(MAX_JSON_BYTES + 1)
+        if len(raw) > MAX_JSON_BYTES:
+            raise SaveFileError(f"{path} exceeds the JSON file size limit")
+        text = raw.decode("utf-8")
     except FileNotFoundError as exc:
         raise SaveFileError(f"File not found: {path}") from exc
-    except OSError as exc:
+    except (OSError, UnicodeError) as exc:
         raise SaveFileError(f"Cannot read {path}: {exc}") from exc
     try:
         data = json.loads(text)
-    except json.JSONDecodeError as exc:
+    except (ValueError, RecursionError) as exc:
         raise SaveFileError(f"{path} is not valid JSON: {exc}") from exc
     if not isinstance(data, dict):
         raise SaveFileError(f"{path} does not contain a JSON object")
@@ -208,6 +214,12 @@ class SavedGame:
 
         board = Board(self.board_size)
         for index, (player, row, col) in enumerate(self.moves):
+            if (
+                board.game_over
+                or player != board.current_player
+                or not board.in_bounds(row, col)
+            ):
+                raise SaveFileError(f"Move {index + 1} has an invalid player or square")
             if not board.is_valid_move(row, col, player):
                 raise SaveFileError(
                     f"Move {index + 1} ({move_name(row, col)} for player {player}) "
@@ -231,9 +243,13 @@ class SavedGame:
             try:
                 player = int(key)
                 seconds = float(value)
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):
                 continue
-            if player in (PLAYER_BLACK, PLAYER_WHITE) and seconds >= 0:
+            if (
+                player in (PLAYER_BLACK, PLAYER_WHITE)
+                and math.isfinite(seconds)
+                and seconds >= 0
+            ):
                 elapsed[player] = seconds
         return elapsed
 
@@ -288,8 +304,11 @@ def _as_int(value: Any, field_name: str) -> int:
     if isinstance(value, bool) or not isinstance(value, (int, float, str)):
         raise SaveFileError(f"Save file has a non-numeric {field_name}: {value!r}")
     try:
-        return int(value)
-    except (TypeError, ValueError) as exc:
+        result = int(value)
+        if isinstance(value, float) and value != result:
+            raise ValueError("fractional integer field")
+        return result
+    except (TypeError, ValueError, OverflowError) as exc:
         raise SaveFileError(
             f"Save file has a non-numeric {field_name}: {value!r}"
         ) from exc
@@ -306,7 +325,7 @@ def _as_mapping(value: Any, field_name: str) -> Dict[str, Any]:
 
 
 def _unwrap(value: Any, field_name: str) -> Any:
-    if value is not None and not isinstance(value, (dict, list)):
+    if value is not None and not isinstance(value, list):
         raise SaveFileError(f"Save file has a malformed {field_name}")
     return value
 
@@ -399,6 +418,8 @@ def _saved_game_from_payload(data: Dict[str, Any]) -> SavedGame:
     if game.player_color not in (PLAYER_BLACK, PLAYER_WHITE):
         game.player_color = PLAYER_BLACK
 
+    if len(game.moves) > game.board_size**2 - 4:
+        raise SaveFileError("Save file has too many moves for this board")
     game.replay()  # validates every move
     return game
 

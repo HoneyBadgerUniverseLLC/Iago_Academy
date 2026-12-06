@@ -8,6 +8,7 @@ It accepts either a :class:`~iago.core.board.Board` or a
 from __future__ import annotations
 
 import random
+from threading import Event
 from typing import List, Optional, Tuple
 
 from ..core.bitboard import Position
@@ -44,6 +45,7 @@ class Engine:
         self._hint_searcher = Searcher(size, seed=seed)
         self._book = OpeningBook.load(size=size)
         self._rng = random.Random(seed)
+        self._worker_rng = random.Random(seed)
         self._log: List[Tuple[int, int, int]] = []
 
     # ------------------------------------------------------------------
@@ -173,6 +175,12 @@ class Engine:
 
         return self._searcher.search(
             self._position_for(board), limits, progress=progress
+        )
+
+    def new_worker_searcher(self, size: int, cancel_event: Event) -> Searcher:
+        """Create a request-owned searcher with independent mutable tables."""
+        return Searcher(
+            size, seed=self._worker_rng.randrange(1 << 30), cancel_event=cancel_event
         )
 
     def cancel_search(self) -> None:

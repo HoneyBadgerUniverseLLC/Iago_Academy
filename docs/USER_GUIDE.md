@@ -389,7 +389,7 @@ iago [--theme KEY] [--mode {hvai,hvh,ava}] [--level 1..5] [--size {6,8,10}]
 | `--fullscreen`, `--windowed` | Start fullscreen, or force a window. |
 | `--scale F` | Interface scale, 0.75–1.5. |
 | `--sound`, `--no-sound` | Override the saved audio setting for this run. |
-| `--seed N` | Seed the engines: the same seed replays the same moves. |
+| `--seed N` | Seed engine randomness; time-limited searches can still vary. |
 | `--data-dir PATH` | Use `PATH/iago` for settings, stats, saves and logs. |
 | `--reset-settings` | Ignore the saved preferences for this run. |
 | `--verbose`, `--quiet` | Debug logging, or warnings only. |
