@@ -64,3 +64,20 @@ with target-specific build, rules/search parity, memory/performance checks,
 package or firmware artifacts, and maintainer acceptance. Do not flash hardware,
 modify another OS repository or claim compatibility without authorization and
 actual verification.
+
+### Engine baseline evidence
+
+The native core is now no_std, forbids unsafe code and uses no external crates
+or heap allocations. The caller supplies optional bounded transposition storage
+and a cancellation callback. The baseline implements integer evaluation,
+iterative-deepening negamax/alpha-beta, forced passes, node budgets and exact
+endgame scoring. Debug and optimized tests passed on macOS with Rust 1.85;
+310 reference positions (including 8 forced passes and 18 terminal positions),
+published depth-1–6 perft counts, exact endgames checked against a brute-force
+reference on each board size, cache/no-cache comparison and cancellation tests.
+
+The current heuristic is deliberately simpler than the Python edition;
+full evaluation, difficulty, opening-book and principal-variation parity,
+broader benchmarks, stack/memory profiling and target-device qualification
+remain required. no_std is an architectural property, not proof that a
+particular embedded target compiles or runs the engine.

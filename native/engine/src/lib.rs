@@ -1,5 +1,8 @@
 //! Reversi rules for 6, 8 and 10 square boards. No UI or runtime dependencies.
+#![no_std]
 #![forbid(unsafe_code)]
+
+pub mod search;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Player {
@@ -86,6 +89,12 @@ impl Position {
         } else {
             None
         }
+    }
+    pub fn empty_count(self) -> u32 {
+        u32::from(self.size).pow(2) - (self.black | self.white).count_ones()
+    }
+    pub fn with_turn(self, turn: Player) -> Self {
+        Self { turn, ..self }
     }
     fn full(self) -> u128 {
         (1u128 << (u32::from(self.size) * u32::from(self.size))) - 1
