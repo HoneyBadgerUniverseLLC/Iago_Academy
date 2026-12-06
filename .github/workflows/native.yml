@@ -1,0 +1,123 @@
+name: Native CI
+
+# The portable engine must keep building on its declared minimum compiler, and
+# the desktop must keep building on the toolchain its manifest declares. Both are
+# checked here; the Python edition has its own workflow.
+
+on:
+  push:
+    branches: [main, master, development/5.0-native]
+    paths:
+      - "native/**"
+      - ".github/workflows/native.yml"
+  pull_request:
+    branches: [main, master, development/5.0-native]
+    paths:
+      - "native/**"
+      - ".github/workflows/native.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: "1"
+
+jobs:
+  engine:
+    name: Engine (${{ matrix.os }}, Rust ${{ matrix.rust }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        rust: ["1.85.0", stable]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ matrix.rust }}
+          components: rustfmt, clippy
+
+      - name: Format
+        if: matrix.rust == '1.85.0'
+        working-directory: native
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        working-directory: native
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Tests (debug)
+        working-directory: native
+        run: cargo test -p iago-engine
+
+      - name: Tests (release)
+        working-directory: native
+        run: cargo test --release -p iago-engine
+
+      - name: No-std target check
+        if: matrix.os == 'ubuntu-latest' && matrix.rust == '1.85.0'
+        working-directory: native
+        run: |
+          rustup target add thumbv7em-none-eabihf
+          cargo check -p iago-engine --lib --target thumbv7em-none-eabihf
+
+  desktop:
+    name: Desktop (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Linux window dependencies
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
+            libx11-dev libxcursor-dev libxrandr-dev libxi-dev \
+            libgl1-mesa-dev libegl1-mesa-dev libudev-dev
+
+      # The manifest pins its own toolchain through rust-toolchain.toml.
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.95.0"
+          components: rustfmt, clippy
+
+      - name: Format
+        working-directory: native/desktop
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        working-directory: native/desktop
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Tests
+        working-directory: native/desktop
+        run: cargo test
+
+      - name: Build
+        working-directory: native/desktop
+        run: cargo build --release
+
+      - name: Bundle (macOS)
+        if: matrix.os == 'macos-latest'
+        working-directory: native/desktop
+        run: ./tools/bundle-macos.sh
+
+  licence-report:
+    name: Licence inventory is current
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Regenerate and compare
+        run: |
+          python3 native/tools/licence_report.py
+          git diff --exit-code native/THIRD-PARTY.md

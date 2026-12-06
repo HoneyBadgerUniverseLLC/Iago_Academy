@@ -36,11 +36,66 @@ Desktop — tests, then launch:
 ```sh
 cd native/desktop
 cargo test
-cargo run --release
+cargo run --release          # or: ./target/release/iago-academy
 ```
 
-The first launch needs the network once, to fetch the graphics crates. After
+Bundle for macOS (writes `dist/Iago Academy.app`):
+
+```sh
+cd native/desktop
+./tools/bundle-macos.sh         # add --open to launch it afterwards
+```
+
+Version and usage:
+
+```sh
+iago-academy --version
+iago-academy --help
+```
+
+The first build needs the network once, to fetch the graphics crates. After
 that the application runs offline; it never opens a socket.
+
+## Saved games
+
+One autosave file is written after every move, pass, undo and redo, then read
+back on the next launch. The format is small, versioned and line oriented:
+
+```text
+iago-academy-game 1
+board 8
+mode player-vs-computer
+difficulty 3
+human black
+moves d3 c5 f6 e3
+```
+
+It lives in the platform data directory (`~/Library/Application Support/Iago
+Academy` on macOS, `%APPDATA%\Iago Academy` on Windows, `$XDG_DATA_HOME` or
+`~/.local/share/iago-academy` elsewhere). Set `IAGO_DATA_DIR` to use a different
+directory, which is how the tests and side-by-side profiles stay out of your real
+one. Reads are bounded to 64 KiB and at most 400 plies, unknown or duplicated
+keys are rejected, and every recorded move is replayed against the rules before
+the game is accepted, so a damaged or hand-edited file is refused rather than
+loaded into an illegal position. Writes go through a temporary file and a rename.
+
+## Licences
+
+`native/THIRD-PARTY.md` is generated from `cargo metadata` and lists every
+dependency of both workspaces with the licence it declares. Regenerate it after
+any dependency change; CI fails if the committed file is stale:
+
+```sh
+python3 native/tools/licence_report.py
+```
+
+## Continuous integration
+
+`.github/workflows/native.yml` runs the engine on Linux, macOS and Windows with
+Rust 1.85 and stable (tests in debug and release, clippy, formatting, and a
+`thumbv7em-none-eabihf` check to prove the `no_std` claim), the desktop crate
+with its pinned toolchain on macOS and Linux (tests, clippy, release build and
+the macOS bundle), and the licence inventory check.
 
 ## Regenerating fixtures
 

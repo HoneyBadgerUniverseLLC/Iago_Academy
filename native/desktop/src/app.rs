@@ -12,6 +12,7 @@ use eframe::egui::{
 use iago_engine::Player;
 use iago_engine::levels::{DIFFICULTY_NAMES, Level, MAX_DIFFICULTY};
 
+use crate::persist::{self, LoadError};
 use crate::session::{Game, Mode, Turn};
 use crate::theme::{self, Palette};
 use crate::worker::{Reply, Request, Worker};
@@ -52,27 +53,11 @@ pub fn shortcut(key: Key, game: &Game) -> Option<Shortcut> {
     }
 }
 
-/// Square name in column-letter, row-number form: `"d3"` for row 2, column 3.
-pub fn square_name(size: u8, index: u8) -> String {
-    let row = index / size;
-    let col = index % size;
-    format!("{}{}", (b'a' + col) as char, row + 1)
-}
+pub use crate::notation::{parse_square, square_name};
 
-/// Parse a square name back to an index, if it is on the board.
-pub fn parse_square(size: u8, text: &str) -> Option<u8> {
-    let mut chars = text.chars();
-    let letter = chars.next()?.to_ascii_lowercase();
-    if !letter.is_ascii_lowercase() {
-        return None;
-    }
-    let col = (letter as u8).wrapping_sub(b'a');
-    let digits: String = chars.collect();
-    let row: u8 = digits.parse::<u8>().ok()?.checked_sub(1)?;
-    if col >= size || row >= size {
-        return None;
-    }
-    Some(row * size + col)
+/// One line of explanation for a refused save file.
+fn describe_load_error(error: &LoadError) -> String {
+    format!("The saved game was not loaded: {error}.")
 }
 
 pub struct IagoApp {
@@ -91,19 +76,49 @@ pub struct IagoApp {
     table_slots: usize,
     last_reply: Option<Reply>,
     engine_spinner: f32,
+    autosave: bool,
+    /// Set when the last save or load failed, so the status line can say so
+    /// once instead of repeating the message every frame.
+    storage_notice: Option<String>,
 }
 
 impl IagoApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         theme::apply(&cc.egui_ctx, false, false);
+        let (game, notice, storage_notice) = match persist::load_autosave() {
+            Some(Ok(saved)) => match saved.into_game() {
+                Ok(game) => {
+                    let notice = format!(
+                        "Resumed the saved game: {} plies played.",
+                        game.plies().len()
+                    );
+                    (game, notice, None)
+                }
+                Err(error) => (
+                    Game::new(8, Mode::HumanVsAi, 3),
+                    "Player to move: Black. Arrow keys move the cursor, Enter plays.".to_string(),
+                    Some(error.to_string()),
+                ),
+            },
+            Some(Err(error)) => (
+                Game::new(8, Mode::HumanVsAi, 3),
+                "Player to move: Black. Arrow keys move the cursor, Enter plays.".to_string(),
+                Some(describe_load_error(&error)),
+            ),
+            None => (
+                Game::new(8, Mode::HumanVsAi, 3),
+                "Player to move: Black. Arrow keys move the cursor, Enter plays.".to_string(),
+                None,
+            ),
+        };
         Self {
-            game: Game::new(8, Mode::HumanVsAi, 3),
+            game,
             worker: Worker::new(),
             hint_worker: Worker::new(),
             pending: None,
             hint_pending: None,
             hint: None,
-            notice: "Player to move: Black. Arrow keys move the cursor, Enter plays.".to_string(),
+            notice,
             selected: None,
             high_contrast: false,
             reduced_motion: false,
@@ -112,6 +127,42 @@ impl IagoApp {
             table_slots: 1 << 17,
             last_reply: None,
             engine_spinner: 0.0,
+            autosave: true,
+            storage_notice,
+        }
+    }
+
+    /// Write the current game to the autosave location, reporting failures once.
+    fn store(&mut self) {
+        if !self.autosave {
+            return;
+        }
+        match persist::autosave(&self.game) {
+            Ok(_) => self.storage_notice = None,
+            Err(error) => {
+                self.storage_notice
+                    .get_or_insert_with(|| format!("The game could not be saved: {error}."));
+            }
+        }
+    }
+
+    fn reload_saved(&mut self) {
+        match persist::load_autosave() {
+            None => self.storage_notice = Some("There is no saved game to reopen.".to_string()),
+            Some(Err(error)) => self.storage_notice = Some(describe_load_error(&error)),
+            Some(Ok(saved)) => match saved.into_game() {
+                Ok(game) => {
+                    self.worker.cancel();
+                    self.pending = None;
+                    self.game = game;
+                    self.hint = None;
+                    self.selected = None;
+                    self.last_reply = None;
+                    self.storage_notice = None;
+                    self.notice = "Reopened the saved game.".to_string();
+                }
+                Err(error) => self.storage_notice = Some(describe_load_error(&error)),
+            },
         }
     }
 
@@ -145,6 +196,7 @@ impl IagoApp {
         self.selected = None;
         self.last_reply = None;
         self.notice = "New game. Player to move: Black.".to_string();
+        self.store();
     }
 
     fn undo(&mut self) {
@@ -157,6 +209,7 @@ impl IagoApp {
             self.notice = "There is nothing to take back.".to_string();
         }
         self.selected = None;
+        self.store();
     }
 
     fn redo(&mut self) {
@@ -169,6 +222,7 @@ impl IagoApp {
             self.notice = "There is nothing to replay.".to_string();
         }
         self.selected = None;
+        self.store();
     }
 
     fn play(&mut self, index: u8) {
@@ -201,6 +255,7 @@ impl IagoApp {
         if self.game.finished() {
             self.notice = format!("{} {}", self.notice, self.result_text());
         }
+        self.store();
     }
 
     fn result_text(&self) -> String {
@@ -291,6 +346,7 @@ impl IagoApp {
             }
             Err(message) => self.notice = message.to_string(),
         }
+        self.store();
     }
 
     /// Drive automatic play: forced passes and engine turns.
@@ -354,6 +410,22 @@ impl IagoApp {
                     ui.close();
                 }
                 ui.separator();
+                if ui.button("Save now").clicked() {
+                    self.autosave = true;
+                    self.store();
+                    self.notice = match self.storage_notice {
+                        None => "Game saved.".to_string(),
+                        Some(_) => "The game could not be saved.".to_string(),
+                    };
+                    ui.close();
+                }
+                if ui.button("Reopen saved game").clicked() {
+                    self.reload_saved();
+                    ui.close();
+                }
+                ui.checkbox(&mut self.autosave, "Autosave")
+                    .on_hover_text("Write the game after every move.");
+                ui.separator();
                 if ui.button("Quit").clicked() {
                     ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
                 }
@@ -373,6 +445,7 @@ impl IagoApp {
                         self.hint = None;
                         self.selected = None;
                         self.notice = format!("New {size} × {size} game.");
+                        self.store();
                         ui.close();
                     }
                 }
@@ -386,6 +459,7 @@ impl IagoApp {
                         self.pending = None;
                         self.game.set_mode(mode);
                         self.notice = format!("Mode: {}.", mode.label());
+                        self.store();
                         ui.close();
                     }
                 }
@@ -404,6 +478,7 @@ impl IagoApp {
                             self.pending = None;
                             self.game.set_difficulty(number);
                             self.notice = format!("Difficulty: {}.", level.name);
+                            self.store();
                             ui.close();
                         }
                     }
@@ -416,6 +491,7 @@ impl IagoApp {
                             self.pending = None;
                             self.game.set_human_side(side);
                             self.notice = format!("You play {label}.");
+                            self.store();
                             ui.close();
                         }
                     }
@@ -538,6 +614,13 @@ impl IagoApp {
                 .small()
                 .color(self.palette().ink_muted),
         );
+        if let Some(message) = &self.storage_notice {
+            ui.label(
+                RichText::new(message)
+                    .small()
+                    .color(self.palette().last_move),
+            );
+        }
     }
 
     /// Draw the board and return the square the pointer clicked, if any.
@@ -928,16 +1011,19 @@ impl eframe::App for IagoApp {
                 .collapsible(false)
                 .resizable(false)
                 .show(&ctx, |ui| {
-                    ui.heading("Iago Academy 5.0");
+                    ui.heading(format!("Iago Academy {}", crate::VERSION));
                     ui.label("A Reversi game, practice room and engine laboratory.");
                     ui.label(
                         "Native Rust edition, built on the portable Iago rules and search engine.",
                     );
                     ui.label("MIT licence. No telemetry, no network, no account.");
                     ui.label(
-                        RichText::new("Sound and animation are optional and never required.")
-                            .small()
-                            .color(self.palette().ink_muted),
+                        RichText::new(
+                            "Sound and animation are optional and never required. One autosave \
+                             file is kept in the user data directory.",
+                        )
+                        .small()
+                        .color(self.palette().ink_muted),
                     );
                     ui.label(
                         RichText::new(

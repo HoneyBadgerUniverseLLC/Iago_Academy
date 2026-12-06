@@ -174,3 +174,6 @@ screenshot*.png
 # Native Rust build output
 /native/target/
 /native/desktop/target/
+
+# Desktop bundle output
+/native/desktop/dist/

@@ -1,6 +1,6 @@
 [package]
 name = "iago-desktop"
-version = "5.0.0-alpha.2"
+version = "5.0.0-beta.1"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT"
@@ -16,13 +16,24 @@ publish = false
 [dependencies]
 iago-engine = { path = "../engine" }
 
-# Minimal feature set: default fonts, software accessibility tree and the glow
-# renderer. No persistence, no clipboard, no system font discovery and no
-# bundled web view. Linux builds must add the x11 or wayland feature.
+# Minimal feature set: default fonts, accessibility tree and the glow renderer.
+# No clipboard, no system font discovery, no bundled web view, no persistence
+# beyond our own save file.
 eframe = { version = "0.37", default-features = false, features = [
     "accesskit",
     "default_fonts",
     "glow",
+] }
+
+# X11 and Wayland are added only where they exist, so the macOS build does not
+# pull the Linux windowing crates and the Linux build actually has a backend.
+[target.'cfg(target_os = "linux")'.dependencies]
+eframe = { version = "0.37", default-features = false, features = [
+    "accesskit",
+    "default_fonts",
+    "glow",
+    "wayland",
+    "x11",
 ] }
 
 [[bin]]
