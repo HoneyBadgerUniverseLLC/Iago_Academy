@@ -254,3 +254,36 @@ Release notes for the candidate are written in
 `docs/releases/5.0.0-beta.1.md`, and the changelog carries a matching beta
 entry. The owner approved publication of the beta pre-release; the tag, branch
 and release record are noted at the end of this file.
+
+## 2026-12-06 — Beta 1 published
+
+Owner approved publication. Record of what was done, including one correction:
+
+- Branch `development/5.0-native` pushed to `origin` (new branch, no history
+  rewritten).
+- Annotated tag `v5.0.0-beta.1` created and pushed.
+- Pre-release published: <https://github.com/James-HoneyBadger/Iago_Academy/releases/tag/v5.0.0-beta.1>
+  (`isPrerelease = true`, `isDraft = false`, target `development/5.0-native`).
+
+Native CI ran for the first time, on the tag's first commit (`f5dae93`): eight of
+nine jobs passed — engine on Linux, macOS and Windows with 1.85 and stable,
+including the `thumbv7em-none-eabihf` check, the licence inventory check, and
+**Desktop (ubuntu-latest)**, which is the first time the window has been built
+and tested on Linux. The macOS bundle step failed because the icon generator
+needs Pillow and the runner does not have it.
+
+Fix: `0ee100b` builds the bundle from the committed icon and only regenerates it
+when it is missing. Re-run 47694470662 then passed **all nine jobs**, including
+the macOS bundle. The pre-release tag was moved from `f5dae93` to `0ee100b`
+(force-updated seven minutes after publication, with no downloaded assets and no
+other consumer) so that the published tag is the first commit where every check
+is green. The release target was then set explicitly to the branch.
+
+Evidence to keep in view: the Linux desktop job ran the full test suite on a real
+Ubuntu runner; the engine passes on Windows as well. What is still unverified is
+anything interactive on those systems — building and testing is not the same as
+running the window.
+
+Remaining before a non-beta release: Developer ID signing and notarisation, an
+interactive acceptance pass on each supported system, settings persistence,
+strength measurement, and the academy/laboratory milestones.
