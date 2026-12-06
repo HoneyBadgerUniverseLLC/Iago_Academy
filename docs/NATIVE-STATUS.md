@@ -252,7 +252,5 @@ is saved), and any measurement of preset strength.
 
 Release notes for the candidate are written in
 `docs/releases/5.0.0-beta.1.md`, and the changelog carries a matching beta
-entry. Nothing is tagged, published or pushed; the exact commands, kept for the
-owner, are at the end of those notes.
-
-Acceptance gate: stop for owner approval of the beta candidate.
+entry. The owner approved publication of the beta pre-release; the tag, branch
+and release record are noted at the end of this file.
