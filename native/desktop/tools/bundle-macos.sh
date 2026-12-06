@@ -31,12 +31,17 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$root/target/release/iago-academy" "$app/Contents/MacOS/iago-academy"
 chmod +x "$app/Contents/MacOS/iago-academy"
 
-# Icon: draw the source PNG, then let the system tools build the .icns set.
-python3 "$root/tools/make_icon.py"
+# Icon: the source PNG is committed, so a normal build never needs Python or
+# Pillow. Regenerate it only when it is missing or when the mark changes:
+#     python3 tools/make_icon.py      (needs Pillow)
+source_icon="$root/assets/icon.png"
+if [ ! -f "$source_icon" ]; then
+    echo "Icon missing; regenerating it (this needs Pillow)" >&2
+    python3 "$root/tools/make_icon.py"
+fi
 iconset="$root/dist/icon.iconset"
 rm -rf "$iconset"
 mkdir -p "$iconset"
-source_icon="$root/assets/icon.png"
 for size in 16 32 64 128 256 512; do
     sips -z "$size" "$size" "$source_icon" \
         --out "$iconset/icon_${size}x${size}.png" >/dev/null
