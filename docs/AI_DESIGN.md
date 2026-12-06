@@ -130,7 +130,9 @@ readout.
 ### Fail-safe behaviour
 
 - Timeouts raise `SearchTimeout` internally and are caught at the root.
-- `Searcher.cancel()` sets a flag checked in the inner loop; the worker joins the thread.
+- Direct searches support `Searcher.cancel()`; background requests own cancellation
+  events and independent search tables. Workers invalidate stale results and wait
+  briefly for cancellation. Background table reuse between moves is disabled.
 - If the engine ever returned an illegal move the controller falls back to the first legal
   move; the tests assert the engine never needs that fallback.
 

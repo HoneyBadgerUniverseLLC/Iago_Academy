@@ -16,8 +16,8 @@
 ## Setup
 
 ```bash
-git clone https://github.com/James-HoneyBadger/Iago_Deluxe.git
-cd Iago_Deluxe
+git clone https://github.com/James-HoneyBadger/Iago.git
+cd Iago
 ./setup.sh
 ```
 
@@ -42,7 +42,7 @@ Pre-commit hooks (black, flake8, mypy and a few hygiene checks) are configured i
 
 | Command | Purpose |
 |---|---|
-| `pytest -q` | the whole suite (414 tests, ~25 s, headless) |
+| `pytest -q` | the whole suite (434 tests, ~25 s, headless) |
 | `pytest tests/test_search.py -q` | one module |
 | `pytest --cov --cov-report=term-missing` | coverage |
 | `black src tests scripts main.py` | format |

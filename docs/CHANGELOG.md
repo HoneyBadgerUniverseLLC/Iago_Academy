@@ -4,6 +4,20 @@ All notable changes to Iago. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [4.0.1] — Maintenance candidate
+
+- Replace a timer-resolution-dependent Windows test with deterministic clock checks.
+- Isolate background move and hint search state, including cancellation before search starts.
+- Invalidate background work before loading a game.
+- Bound JSON reads to 4 MiB and reject malformed encodings, nesting, coordinates,
+  turn order and fractional integer fields. Ignore non-finite clock values and
+  clean up temporary files on serialization errors.
+- Update repository links and version metadata; clarify limits of seeded timed search.
+
+Background searches no longer reuse transposition tables across requests. The existing
+rules, interface, save schema and package name are unchanged. Search performance
+and actual desktop interaction still need release qualification.
+
 ## [4.0.0] — The Deluxe rewrite
 
 This release replaces the internals end to end: a new engine, a new rendering

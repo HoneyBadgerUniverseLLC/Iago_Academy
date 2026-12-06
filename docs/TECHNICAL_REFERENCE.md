@@ -418,5 +418,5 @@ bug and should be fixed rather than caught.
 | Audio synthesis | `tests/test_audio.py` |
 | Controller end-to-end, CLI | `tests/test_controller.py`, `test_cli.py` |
 
-Run everything with `pytest -q`: 414 tests, about 25 s, entirely headless. The suite is the
+Run everything with `pytest -q`: 434 tests, about 25 s, entirely headless. The suite is the
 specification for anything documented here.

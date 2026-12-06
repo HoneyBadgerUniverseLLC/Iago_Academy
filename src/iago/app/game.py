@@ -1102,6 +1102,9 @@ class Game:
         self.engine2.reset_log()
 
     def _apply_saved_game(self, saved: persistence.SavedGame) -> None:
+        self.worker.cancel()
+        self.hint_worker.cancel()
+        self.review_worker.cancel()
         self.settings.mode = saved.mode
         self.settings.board_size = saved.board_size
         self.settings.player_color = saved.player_color

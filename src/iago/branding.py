@@ -7,7 +7,7 @@ directory name if the Python import name should change too).
 APP_NAME = "Iago"
 APP_SLUG = "iago"
 APP_TAGLINE = "Reversi, refined."
-VERSION = "4.0.0"
+VERSION = "4.0.1"
 COPYRIGHT = "© 2025 Honey Badger Universe LLC"
 DATA_DIR_NAME = "iago"
 SAVE_FILE_EXTENSION = ".iago.json"

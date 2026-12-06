@@ -6,9 +6,8 @@ lowers the switch interval), which keeps animation and input alive while the
 engine thinks.  The worker only publishes immutable result objects; it never
 touches pygame.
 
-Exactly one search runs at a time: starting a new one cancels and joins the
-previous thread first, so the shared transposition table is never mutated from
-two threads at once.
+Each request owns its searcher and cancellation event. A cancelled thread
+that is slow to exit cannot mutate a newer request or another worker's tables.
 """
 
 from __future__ import annotations
@@ -33,7 +32,7 @@ class SearchWorker:
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._thread: Optional[threading.Thread] = None
-        self._engine: Optional[Engine] = None
+        self._cancel_event: Optional[threading.Event] = None
         self._progress: Optional[SearchResult] = None
         self._result: Optional[SearchResult] = None
         self._token = 0
@@ -62,10 +61,13 @@ class SearchWorker:
         self.cancel()
         position = board.to_position() if isinstance(board, Board) else board
 
+        cancel_event = threading.Event()
+        searcher = engine.new_worker_searcher(position.size, cancel_event)
+
         with self._lock:
             self._token += 1
             token = self._token
-            self._engine = engine
+            self._cancel_event = cancel_event
             self._progress = None
             self._result = None
             self._running = True
@@ -73,7 +75,7 @@ class SearchWorker:
         def run() -> None:
             result: Optional[SearchResult] = None
             try:
-                result = engine.analyse_limits(
+                result = searcher.search(
                     position,
                     limits,
                     progress=lambda snapshot: self._publish(token, snapshot),
@@ -112,16 +114,17 @@ class SearchWorker:
         with self._lock:
             if not self._running and self._thread is None:
                 return
-            engine = self._engine
+            cancel_event = self._cancel_event
             thread = self._thread
             self._running = False
             self._token += 1
             self._thread = None
+            self._cancel_event = None
             self._result = None
             self._progress = None
 
-        if engine is not None:
-            engine.cancel_search()
+        if cancel_event is not None:
+            cancel_event.set()
         if thread is not None and thread.is_alive():
             thread.join(timeout=0.5)
 

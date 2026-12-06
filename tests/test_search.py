@@ -272,3 +272,44 @@ def test_worker_take_result_clears_it():
     worker.join(5.0)
     assert worker.take_result() is not None
     assert worker.take_result() is None
+
+
+def test_worker_requests_have_independent_searchers(monkeypatch):
+    engine = Engine(seed=42)
+    first = SearchWorker()
+    second = SearchWorker()
+    entered = threading.Event()
+    release = threading.Event()
+    searchers = []
+    original = Searcher.search
+
+    def blocked_search(self, position, limits, progress=None):
+        searchers.append(self)
+        if len(searchers) == 1:
+            entered.set()
+            assert release.wait(5)
+        return original(self, position, limits, progress)
+
+    monkeypatch.setattr(Searcher, "search", blocked_search)
+    try:
+        first.start(engine, Position(), SearchLimits(time_limit=0, max_depth=2))
+        assert entered.wait(5)
+        second.start(engine, Position(), SearchLimits(time_limit=0, max_depth=2))
+        second.join(5)
+        assert second.take_result() is not None
+        assert len(searchers) == 2
+        assert searchers[0] is not searchers[1]
+        first.cancel()
+        assert first.poll() == (None, None)
+    finally:
+        release.set()
+        first.cancel()
+        second.cancel()
+
+
+def test_prestart_cancel_survives_search_initialization():
+    cancelled = threading.Event()
+    cancelled.set()
+    searcher = Searcher(8, cancel_event=cancelled)
+    result = searcher.search(Position(), SearchLimits(time_limit=0, max_depth=12))
+    assert result.depth == 0

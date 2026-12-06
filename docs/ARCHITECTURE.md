@@ -145,21 +145,22 @@ click targets both dispatch through the same table.
 ```
 main thread                                  search thread
 ───────────                                  ─────────────
-loop: events → update → draw                 engine.analyse_limits(position, limits)
+loop: events → update → draw                 request-owned searcher.search(position, limits)
    │                                              │
    ├─ worker.start(engine, board, limits) ───────▶│  _negamax ...
    ├─ worker.poll() → (progress, final)           │  progress callback every depth
    ├─ render "Thinking… depth 9 · 58k nps"        │
    └─ on final: apply the move                    ▼
-                                             SearchResult (immutable)
+                                             SearchResult (read-only by convention)
 ```
 
-* `SearchWorker` runs at most one search at a time. `start()` cancels and joins any
-  previous thread first, so the shared transposition table is never touched from two
-  threads.
-* `Engine.cancel_search()` sets a flag that `_negamax` checks every 2048 nodes, so a
-  cancelled search exits within microseconds.
-* The worker only publishes immutable `SearchResult` objects — it never touches pygame.
+* Each background request owns its searcher, transposition table and cancellation event.
+  New requests invalidate older results and wait briefly for cancellation; a slow old
+  thread cannot change a newer request's state. Cross-request table reuse is intentionally
+  disabled for background workers.
+* Cancellation is checked at root moves and periodic node checkpoints. A request cancelled
+  before search initialization stays cancelled.
+* Workers publish result snapshots and do not touch pygame.
 * Python's GIL means the search and the interface share one core. `sys.setswitchinterval(0.002)`
   is set at start-up so the interface is scheduled frequently enough to keep painting and
   animating while the engine thinks.
@@ -170,7 +171,7 @@ engine's table.
 
 Two rules keep asynchronous results honest:
 
-1. **A cancelled worker publishes nothing.** `SearchWorker.cancel()` sets the flag, joins
+1. **A cancelled worker publishes nothing.** `SearchWorker.cancel()` sets the event, joins
    the thread for up to 0.5 s and clears any pending result, so a search abandoned by
    undo, new game or a board-size change can never be applied afterwards.
 2. **A result is only applied to the position it was started for.** The controller records
@@ -280,7 +281,7 @@ Legacy files are migrated on first read (see [SAVE_FORMAT.md](SAVE_FORMAT.md)).
 
 ## Testing strategy
 
-414 tests, all headless (`SDL_VIDEODRIVER=dummy`), run in ~25 s and cover 91 % of statements.
+434 tests, all headless (`SDL_VIDEODRIVER=dummy`), run in ~25 s and cover 91 % of statements.
 
 | Area | Approach |
 |---|---|

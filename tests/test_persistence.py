@@ -326,3 +326,50 @@ def test_a_newer_settings_schema_still_loads(tmp_path):
     settings = persistence.load_settings(path)
     assert settings.theme == "midnight"
     assert settings.ai_level == 4
+
+
+@pytest.mark.parametrize("data", [b"\xff", b"[" * 2000 + b"]" * 2000])
+def test_read_json_rejects_bad_encoding_and_nesting(tmp_path, data):
+    target = tmp_path / "bad.json"
+    target.write_bytes(data)
+    with pytest.raises(SaveFileError):
+        persistence.read_json(target)
+
+
+def test_read_json_is_bounded(tmp_path, monkeypatch):
+    target = tmp_path / "large.json"
+    target.write_text('{"hello": "world"}')
+    monkeypatch.setattr(persistence, "MAX_JSON_BYTES", 8)
+    with pytest.raises(SaveFileError, match="size limit"):
+        persistence.read_json(target)
+
+
+@pytest.mark.parametrize(
+    "move",
+    [
+        {"player": 1, "row": -1, "col": 2},
+        {"player": 1, "row": 2, "col": 100},
+        {"player": 2, "row": 2, "col": 4},
+        {"player": 1, "row": 2.5, "col": 3},
+        {"player": 1, "row": float("inf"), "col": 3},
+    ],
+)
+def test_invalid_move_fields_raise_save_error(tmp_path, move):
+    path = tmp_path / "bad.json"
+    path.write_text(json.dumps({"schema": 4, "moves": [move]}))
+    with pytest.raises(SaveFileError):
+        persistence.load_game(path)
+
+
+def test_nonfinite_clock_values_ignored():
+    game = SavedGame(clocks={"elapsed": {"1": float("inf"), "2": float("nan")}})
+    assert game.clock_elapsed() == {}
+
+
+def test_failed_json_serialization_removes_temp_file(tmp_path):
+    target = tmp_path / "save.json"
+    target.write_text("{}")
+    with pytest.raises(TypeError):
+        persistence.atomic_write_json(target, {"bad": object()})
+    assert target.read_text() == "{}"
+    assert list(tmp_path.iterdir()) == [target]

@@ -6,7 +6,7 @@
 
 **Reversi, refined.** A polished Reversi (Othello) game for the desktop, written in
 Python and pygame: a real search engine with five difficulty levels, a modern themed
-interface with a responsive layout, and a full record of everything you play.
+interface with a responsive layout, and local game review, statistics and saves.
 
 ![Iago — Classic theme](docs/images/board-classic.png)
 
@@ -14,7 +14,7 @@ interface with a responsive layout, and a full record of everything you play.
   <a href="https://github.com/James-HoneyBadger/Iago/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/James-HoneyBadger/Iago/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Python" src="https://img.shields.io/badge/python-3.10%20%E2%80%933.14-blue">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-green">
-  <img alt="Version" src="https://img.shields.io/badge/version-4.0.0-orange">
+  <img alt="Version" src="https://img.shields.io/badge/version-4.0.1-orange">
 </p>
 
 ---
@@ -30,7 +30,7 @@ interface with a responsive layout, and a full record of everything you play.
   variation.
 - **Exact endgame solver**: once the board is nearly full the engine solves the game to
   the last disc instead of guessing.
-- **Five levels**, from a random-move Easy to a tournament-strength Master, validated by
+- **Five levels**, from a random-move Easy to a stronger Master, validated by
   self-play (Master beats Expert 5–1; every level beats the one below it).
 
 ### An interface that feels finished
@@ -43,7 +43,7 @@ interface with a responsive layout, and a full record of everything you play.
   smooth score counters, screen shake on big captures, floating toasts.
 - **Responsive layout**: resize the window, go fullscreen (F11), scale the UI; the
   sidebar collapses automatically on narrow windows.
-- **Never freezes**: the engine searches on a worker thread with a live
+- **Background search**: the engine searches on a worker thread with a live
   depth/nodes/nps readout.
 - **Everything is keyboard-accessible** (press **F1** for the full list).
 
@@ -132,7 +132,7 @@ In AI vs AI: **P** pauses, **+**/**-** change the speed.
 | 5 | **Master** | 5 s, deeper endgame solves | 5–1 vs Expert |
 
 Reproduce with `python scripts/selfplay.py --a 5 --b 4 --games 6 --time-scale 0.15`.
-Add `--seed N` to the game to make two runs play out identically.
+Use `--seed N` for repeatable random choices. Time-limited searches can vary with machine speed and scheduling.
 
 ---
 
@@ -180,7 +180,7 @@ See [docs/SAVE_FORMAT.md](docs/SAVE_FORMAT.md) for the schemas.
 ## Project layout
 
 ```
-Iago_Deluxe/
+Iago/
 ├── src/iago/
 │   ├── core/        # constants, bitboard, reference Board, notation
 │   ├── ai/          # evaluation, search, endgame solver, book, engine, worker
@@ -189,7 +189,7 @@ Iago_Deluxe/
 │   ├── util/        # logging and the exception hierarchy
 │   ├── branding.py  # app name, version, tagline
 │   └── cli.py       # argument parsing and entry point
-├── tests/           # 414 tests, all headless
+├── tests/           # 434 tests, all headless
 ├── scripts/         # benchmark, self-play, stress, book builder, screenshots, layering
 └── docs/            # user guide, technical reference, architecture, AI design, save format
 ```
@@ -198,7 +198,7 @@ Iago_Deluxe/
 
 ```bash
 ./setup.sh                    # venv + editable install + test run
-.venv/bin/pytest -q           # 414 tests
+.venv/bin/pytest -q           # 434 tests
 .venv/bin/black src tests     # formatting
 .venv/bin/flake8 src tests    # lint
 .venv/bin/mypy src/iago       # types
