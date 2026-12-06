@@ -45,11 +45,9 @@ fn computer_against_computer_plays_a_whole_game() {
 
     assert!(game.finished());
     let (black, white) = game.score();
-    assert_eq!(
-        black + white,
-        36,
-        "every square is occupied or was never playable"
-    );
+    // A game can finish with squares left over when neither side can move.
+    assert!(black + white <= 36);
+    assert!(game.position().is_terminal());
     assert!(game.winner().is_some());
     let replay = Game::with_plies(6, Mode::AiVsAi, 2, game.plies()).expect("the game replays");
     assert_eq!(replay.score(), game.score());
