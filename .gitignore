@@ -171,3 +171,5 @@ screenshot*.png
 .pylint.d/
 .ruff_cache/
 .ipynb_checkpoints/
+# Native Rust build output
+/native/target/
