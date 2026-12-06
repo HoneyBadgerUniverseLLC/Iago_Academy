@@ -234,6 +234,10 @@ Cross-target checks, honestly labelled as **compilation only**:
   This is a type-check from macOS; nothing was linked or launched on Linux, and
   the CI workflow has not run yet because nothing has been pushed.
 
+Final sweep after the beta commit: engine 31 tests on 1.85 (debug and release) and
+on stable release, desktop 36 tests, and the Python edition's 434 tests still
+passing. Working tree clean.
+
 Interactive evidence for this beta: a temporary build starting in
 computer-against-computer mode ran a complete game with `IAGO_DATA_DIR` pointing
 at a scratch directory; the save file appeared with the expected header and 60
