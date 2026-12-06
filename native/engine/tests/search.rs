@@ -350,3 +350,33 @@ fn depth_semantics_are_honest() {
     }
     assert_eq!(out.score, expected);
 }
+
+#[test]
+fn noise_never_disturbs_a_solved_endgame() {
+    for seed in 0..4u64 {
+        let p = playout(6, seed * 7 + 3, 5);
+        for noise in [0i32, 90, 400] {
+            let mut table = vec![None; 4096];
+            let out = search(
+                p,
+                Limits {
+                    depth: 1,
+                    exact_empties: 5,
+                    noise,
+                    seed,
+                    ..Limits::default()
+                },
+                &mut table,
+                &mut [],
+                || false,
+            );
+            assert!(out.exact);
+            assert_eq!(
+                exact_difference(out),
+                Some(brute(p)),
+                "seed {seed} noise {noise}"
+            );
+            assert_eq!(out.score % 1000, 0, "solved scores stay on the disc grid");
+        }
+    }
+}

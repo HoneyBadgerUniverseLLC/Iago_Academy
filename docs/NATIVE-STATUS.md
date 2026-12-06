@@ -39,9 +39,9 @@ Commands and observed results (all from a clean `cargo` run):
 
 ```sh
 cd native
-cargo +1.85.0 test -p iago-engine             # 30 passed
-cargo +1.85.0 test --release -p iago-engine   # 30 passed
-cargo test -p iago-engine                     # 30 passed
+cargo +1.85.0 test -p iago-engine             # 31 passed
+cargo +1.85.0 test --release -p iago-engine   # 31 passed
+cargo test -p iago-engine                     # 31 passed
 cargo +1.85.0 clippy --all-targets -- -D warnings   # clean
 cargo clippy --all-targets -- -D warnings           # clean
 cargo fmt --all -- --check                          # clean
@@ -52,7 +52,7 @@ depths 1–6 = 4, 12, 56, 244, 1396, 8200, invalid input, perft depth guard),
 6 evaluation cases (578 recorded Python positions compared term by term, six
 terminal scores, interpolation, stability and the 300 square-priority values
 for the three board sizes), 7 book/preset cases (every line replayed through
-the native rules, lookup semantics, monotonic presets, clamping), 13 search
+the native rules, lookup semantics, monotonic presets, clamping), 14 search
 cases.
 
 Evaluation parity: `native/engine/tests/fixtures/eval-python-v4.0.1.csv`
@@ -111,12 +111,16 @@ Differences from Python, deliberate and recorded:
 * Root move ordering uses the previous iteration's move and the static square
   table only, never the transposition table, so equally scored candidates are
   chosen reproducibly.
+* Score noise is not applied to a score that is already decided, so a noisy
+  preset still reports an exact disc difference. The Python edition adds the
+  noise unconditionally; here a solved endgame at Medium returns
+  −100016000 rather than −100016090.
 
 ### Desktop
 
 ```sh
 cd native/desktop
-cargo test            # 23 passed (15 session, 6 worker, 2 game flow)
+cargo test            # 24 passed (16 session, 6 worker, 2 game flow)
 cargo clippy --all-targets -- -D warnings    # clean
 cargo fmt --all -- --check                   # clean
 cargo run --release                          # launch candidate
@@ -128,6 +132,14 @@ move dots, the two starting discs, the move list (d3, c4, f5, e6), the engine
 panel and the status line; idle CPU is 0.0 % with no CPU time accumulated over
 six seconds, so nothing repaints when nothing happens. Board geometry was
 measured from a screen capture: the grid is 618×618 px and square.
+
+The automatic half of the interface was exercised in the real window with a
+temporary build that starts in computer-against-computer mode: two complete
+games ran to the end through the worker loop (Black 40–24 after 61 plies, then
+the same result on a repeat run), with the move list, history, last-move
+marker, engine report and result line all updating, and the solved final score
+reported as −100016000. The temporary build was reverted; the committed
+default remains player against the computer at Hard.
 
 Not verified: pointer and keyboard interaction in the running window were not
 driven automatically, because that needs macOS accessibility permission which
@@ -151,8 +163,8 @@ Known limitations of this candidate:
 
 ### Test procedure for the owner
 
-1. `cd native && cargo +1.85.0 test -p iago-engine` — expect 28 passing tests.
-2. `cd native/desktop && cargo test` — expect 23 passing tests.
+1. `cd native && cargo +1.85.0 test -p iago-engine` — expect 31 passing tests.
+2. `cd native/desktop && cargo test` — expect 24 passing tests.
 3. `cargo run --release` in `native/desktop`; play d3, watch the computer
    reply, undo, redo, press Hint, switch difficulty in the toolbar, resize the
    window narrow and wide, and use the arrow keys plus Enter.

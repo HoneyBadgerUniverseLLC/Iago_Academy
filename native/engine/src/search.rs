@@ -476,7 +476,13 @@ impl<F: FnMut() -> bool> Searcher<'_, F> {
                     scout
                 }
             };
-            score += self.noise_value();
+            // Noise makes a weak preset fallible; it must never disturb a solved
+            // score, or the decoded disc difference would stop being exact.
+            // (The Python edition does add noise here; this is a deliberate,
+            // documented difference, and it only shows in solved endgames.)
+            if !self.exact_mode && score.abs() < WIN_THRESHOLD {
+                score += self.noise_value();
+            }
             if score > best_score {
                 best_score = score;
                 best_index = index;

@@ -285,3 +285,22 @@ fn palette_meets_contrast_guidance() {
     }
     assert_eq!(theme::ACCENT, Palette::classic().accent);
 }
+
+#[test]
+fn shortcuts_only_fire_when_the_command_is_available() {
+    use eframe::egui::Key;
+    use iago_desktop::app::{Shortcut, shortcut};
+
+    let mut game = Game::new(8, Mode::HumanVsHuman, 3);
+    assert_eq!(shortcut(Key::N, &game), Some(Shortcut::NewGame));
+    assert_eq!(shortcut(Key::H, &game), Some(Shortcut::Hint));
+    assert_eq!(shortcut(Key::U, &game), None, "nothing to undo yet");
+    assert_eq!(shortcut(Key::R, &game), None, "nothing to redo yet");
+    assert_eq!(shortcut(Key::P, &game), None, "a move is available");
+
+    let first = game.legal_moves().trailing_zeros() as u8;
+    game.play(first).unwrap();
+    assert_eq!(shortcut(Key::U, &game), Some(Shortcut::Undo));
+    game.undo();
+    assert_eq!(shortcut(Key::R, &game), Some(Shortcut::Redo));
+}

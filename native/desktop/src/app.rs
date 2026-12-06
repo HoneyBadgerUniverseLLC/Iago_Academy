@@ -27,6 +27,31 @@ fn time_limit(level: &Level) -> Duration {
     }
 }
 
+/// A keyboard command that is available right now.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Shortcut {
+    NewGame,
+    Undo,
+    Redo,
+    Hint,
+    Pass,
+}
+
+/// Map a key press to a session command, or `None` when the command is not
+/// available (undo with nothing to undo, hint while it is not the player's
+/// turn, and so on). Keeping this pure means the shortcuts can be tested
+/// without a window.
+pub fn shortcut(key: Key, game: &Game) -> Option<Shortcut> {
+    match key {
+        Key::N => Some(Shortcut::NewGame),
+        Key::U if game.can_undo() => Some(Shortcut::Undo),
+        Key::R if game.can_redo() => Some(Shortcut::Redo),
+        Key::H if game.next_turn() == Turn::Human => Some(Shortcut::Hint),
+        Key::P if game.next_turn() == Turn::ForcedPass => Some(Shortcut::Pass),
+        _ => None,
+    }
+}
+
 /// Square name in column-letter, row-number form: `"d3"` for row 2, column 3.
 pub fn square_name(size: u8, index: u8) -> String {
     let row = index / size;
@@ -515,29 +540,6 @@ impl IagoApp {
                 .small()
                 .color(self.palette().ink_muted),
         );
-        if let Some(reply) = &self.last_reply {
-            let variation = reply
-                .pv
-                .iter()
-                .map(|index| square_name(self.game.size(), *index))
-                .collect::<Vec<_>>()
-                .join(" ");
-            ui.label(
-                RichText::new(format!(
-                    "Engine: depth {}, {} nodes, {:.0} nodes/s{}",
-                    reply.depth,
-                    reply.nodes,
-                    reply.nps(),
-                    if variation.is_empty() {
-                        String::new()
-                    } else {
-                        format!(", line {variation}")
-                    }
-                ))
-                .small()
-                .color(self.palette().ink_muted),
-            );
-        }
     }
 
     /// Draw the board and return the square the pointer clicked, if any.
@@ -717,6 +719,16 @@ impl IagoApp {
         }
         if escape {
             self.selected = None;
+        }
+        let shortcut_keys = [Key::N, Key::U, Key::R, Key::H, Key::P];
+        let pressed = ui.input(|i| shortcut_keys.into_iter().find(|key| i.key_pressed(*key)));
+        match pressed.and_then(|key| shortcut(key, &self.game)) {
+            Some(Shortcut::NewGame) => self.new_game(),
+            Some(Shortcut::Undo) => self.undo(),
+            Some(Shortcut::Redo) => self.redo(),
+            Some(Shortcut::Hint) => self.request_hint(),
+            Some(Shortcut::Pass) => self.pass_forced(),
+            None => {}
         }
         if enter
             && let Some(index) = self.selected
