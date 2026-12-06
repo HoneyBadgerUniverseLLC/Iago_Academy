@@ -1,0 +1,34 @@
+[package]
+name = "iago-desktop"
+version = "5.0.0-alpha.2"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT"
+description = "Iago Academy native desktop application (egui/eframe)"
+publish = false
+
+# The desktop application is a separate workspace on purpose: eframe and its
+# graphics stack need Rust 1.95 while the portable engine stays at 1.85, and
+# keeping the manifests apart means neither can silently raise the other's
+# requirements.
+[workspace]
+
+[dependencies]
+iago-engine = { path = "../engine" }
+
+# Minimal feature set: default fonts, software accessibility tree and the glow
+# renderer. No persistence, no clipboard, no system font discovery and no
+# bundled web view. Linux builds must add the x11 or wayland feature.
+eframe = { version = "0.37", default-features = false, features = [
+    "accesskit",
+    "default_fonts",
+    "glow",
+] }
+
+[[bin]]
+name = "iago-academy"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
