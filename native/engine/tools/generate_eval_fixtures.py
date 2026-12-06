@@ -29,6 +29,7 @@ from iago.ai.evaluation import (  # noqa: E402
     stability,
     terminal_score,
 )
+from iago.ai.search import square_priority  # noqa: E402
 from iago.core.bitboard import Position  # noqa: E402
 
 OUT = (
@@ -138,6 +139,15 @@ def main() -> int:
         handle.write("own_discs,other_discs,score\n")
         for own, other in ((40, 24), (10, 54), (32, 32), (33, 31), (0, 64), (64, 0)):
             handle.write(f"{own},{other},{terminal_score(own, other)}\n")
+
+    priority_path = OUT.with_name("priority-python-v4.0.1.csv")
+    with priority_path.open("w", encoding="utf-8", newline="\n") as handle:
+        handle.write("# Python v4.0.1 square_priority values, one row per board size.\n")
+        handle.write("size," + ",".join(f"s{index}" for index in range(100)) + "\n")
+        for size in (6, 8, 10):
+            values = list(square_priority(size))
+            values += [0] * (100 - len(values))
+            handle.write(f"{size}," + ",".join(str(v) for v in values) + "\n")
 
     print(f"wrote {len(rows)} positions to {OUT}")
     print(f"wrote terminal scores to {terminal_path}")

@@ -117,3 +117,41 @@ fn corner_tables_and_stability_match_the_reference() {
     assert_eq!(stability(row, 8), 40);
     assert_eq!(stability(0, 8), 0);
 }
+
+#[test]
+fn square_priorities_match_python_reference() {
+    use iago_engine::search::square_priority;
+    let mut rows = 0;
+    for line in include_str!("fixtures/priority-python-v4.0.1.csv")
+        .lines()
+        .filter(|line| !line.starts_with('#') && !line.starts_with("size,"))
+    {
+        let fields: Vec<i64> = line.split(',').map(|f| f.trim().parse().unwrap()).collect();
+        let size = fields[0] as u8;
+        let table = square_priority(size);
+        let squares = usize::from(size) * usize::from(size);
+        for index in 0..squares {
+            assert_eq!(
+                i64::from(table[index]),
+                fields[index + 1],
+                "size {size} square {index}"
+            );
+        }
+        rows += 1;
+    }
+    assert_eq!(rows, 3, "expected one row per supported board size");
+}
+
+#[test]
+fn square_priorities_rank_the_corners_and_x_squares_first_and_last() {
+    use iago_engine::search::square_priority;
+    for size in [6u8, 8, 10] {
+        let table = square_priority(size);
+        let n = i32::from(size);
+        let corner = table[0];
+        assert!(table.iter().all(|&value| value <= corner), "size {size}");
+        // The square diagonally inside a corner is the one to avoid.
+        assert!(table[(n + 1) as usize] < 0);
+        assert!(table[(n + 1) as usize] < table[(n + 2) as usize]);
+    }
+}

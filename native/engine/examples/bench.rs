@@ -55,6 +55,11 @@ fn main() {
     let mut table = vec![None; 1 << 18];
     let mut pv = [0u8; 64];
     println!("# native iago-engine benchmark");
+    println!(
+        "# table entry {} bytes; 262144 slots = {:.1} MiB; search frame has no arrays",
+        std::mem::size_of::<iago_engine::search::Entry>(),
+        262_144.0 * std::mem::size_of::<iago_engine::search::Entry>() as f64 / (1024.0 * 1024.0)
+    );
     println!("position,label,depth,exact,nodes,millis,nps,best,score,pv");
 
     let cases: Vec<(Position, Limits)> = vec![

@@ -194,8 +194,10 @@ pub fn square_priority(size: u8) -> [i32; MAX_SQUARES] {
             } else if (row == 1 || row == n - 2) && (col == 1 || col == n - 2) {
                 -1200
             } else if edge_row || edge_col {
-                let near_corner =
-                    (edge_row && col > 0 && col < n - 1) || (edge_col && row > 0 && row < n - 1);
+                // The two edge squares next to a corner, exactly as the
+                // Python reference defines them (not every inner edge square).
+                let near_corner = (edge_row && (col == 1 || col == n - 2))
+                    || (edge_col && (row == 1 || row == n - 2));
                 if near_corner {
                     -300
                 } else {
