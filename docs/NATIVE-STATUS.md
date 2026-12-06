@@ -25,8 +25,10 @@ Append dated milestone evidence below; do not erase previous results.
 
 Commits: `f13809e` (engine: evaluation parity, full search features, book,
 presets, benchmarks, tests), `1c44545` (desktop: separate 1.95 workspace,
-session model, search worker, Contemporary Classic window). Documentation
-commit follows.
+session model, search worker, Contemporary Classic window), `d8b895a`
+(near-corner ordering parity), `b1de431` (noise kept out of solved scores,
+keyboard shortcuts), `9af89db` (worker owns request tokens), plus the
+documentation commits around them.
 
 Machine: macOS arm64. Toolchains available and used: `1.85.0`, `1.90.0`,
 `1.95.0`. The portable engine is still built and tested on 1.85; the desktop
