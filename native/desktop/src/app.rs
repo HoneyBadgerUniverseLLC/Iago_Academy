@@ -84,7 +84,10 @@ pub struct IagoApp {
 
 impl IagoApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
-        theme::apply(&cc.egui_ctx, false, false);
+        let view = persist::view_settings_path()
+            .and_then(|path| persist::ViewSettings::load(&path).ok())
+            .unwrap_or_default();
+        theme::apply(&cc.egui_ctx, view.high_contrast, view.reduced_motion);
         let (game, notice, storage_notice) = match persist::load_autosave() {
             Some(Ok(saved)) => match saved.into_game() {
                 Ok(game) => {
@@ -120,15 +123,28 @@ impl IagoApp {
             hint: None,
             notice,
             selected: None,
-            high_contrast: false,
-            reduced_motion: false,
-            show_coordinates: true,
+            high_contrast: view.high_contrast,
+            reduced_motion: view.reduced_motion,
+            show_coordinates: view.show_coordinates,
             show_about: false,
             table_slots: 1 << 17,
             last_reply: None,
             engine_spinner: 0.0,
             autosave: true,
             storage_notice,
+        }
+    }
+
+    fn store_view_settings(&mut self) {
+        let view = persist::ViewSettings {
+            high_contrast: self.high_contrast,
+            reduced_motion: self.reduced_motion,
+            show_coordinates: self.show_coordinates,
+        };
+        if let Some(path) = persist::view_settings_path() {
+            if let Err(error) = view.save(&path) {
+                self.storage_notice = Some(format!("View settings could not be saved: {error}."));
+            }
         }
     }
 
@@ -504,14 +520,18 @@ impl IagoApp {
                     .changed()
                 {
                     theme::apply(ui.ctx(), self.high_contrast, self.reduced_motion);
+                    self.store_view_settings();
                 }
                 if ui
                     .checkbox(&mut self.reduced_motion, "Reduced motion")
                     .changed()
                 {
                     theme::apply(ui.ctx(), self.high_contrast, self.reduced_motion);
+                    self.store_view_settings();
                 }
-                ui.checkbox(&mut self.show_coordinates, "Board coordinates");
+                if ui.checkbox(&mut self.show_coordinates, "Board coordinates").changed() {
+                    self.store_view_settings();
+                }
             });
 
             ui.menu_button("Help", |ui| {

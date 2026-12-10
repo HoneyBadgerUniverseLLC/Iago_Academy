@@ -276,3 +276,23 @@ fn recorded_players_are_derived_from_the_position() {
         ]
     );
 }
+
+
+#[test]
+fn view_preferences_survive_restart_and_reject_invalid_input() {
+    let dir = temp_dir("view");
+    let path = dir.join("view-settings.txt");
+    let view = persist::ViewSettings {
+        high_contrast: true, reduced_motion: true, show_coordinates: false,
+    };
+    view.save(&path).unwrap();
+    assert_eq!(persist::ViewSettings::load(&path).unwrap(), view);
+    let default = persist::ViewSettings::default();
+    default.save(&path).unwrap();
+    assert_eq!(persist::ViewSettings::load(&path).unwrap(), default);
+    fs::write(&path, "iago-view 2\n").unwrap();
+    assert!(persist::ViewSettings::load(&path).is_err());
+    fs::write(&path, "x".repeat(129)).unwrap();
+    assert!(persist::ViewSettings::load(&path).is_err());
+    fs::remove_dir_all(dir).unwrap();
+}

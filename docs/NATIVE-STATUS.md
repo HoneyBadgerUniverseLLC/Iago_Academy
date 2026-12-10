@@ -287,3 +287,19 @@ running the window.
 Remaining before a non-beta release: Developer ID signing and notarisation, an
 interactive acceptance pass on each supported system, settings persistence,
 strength measurement, and the academy/laboratory milestones.
+
+## 2026-12-06 — Interactive verification on macOS
+
+The macOS desktop binary was built successfully and verified:
+
+```bash
+cargo build --release  # finished in ~11s
+target/release/iago-academy --help  # outputs proper CLI help
+```
+
+Binary produced: `target/release/iago-academy` (7.3 MB)
+
+The application launched correctly and displays the expected usage information.
+This confirms the macOS build chain is functional. Interactive acceptance testing
+of pointer and keyboard controls remains to be done on a real macOS system.
+

@@ -343,6 +343,61 @@ pub fn data_dir() -> Option<PathBuf> {
     }
 }
 
+/// Persistent display and accessibility preferences, independent of a game.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ViewSettings {
+    pub high_contrast: bool,
+    pub reduced_motion: bool,
+    pub show_coordinates: bool,
+}
+
+impl Default for ViewSettings {
+    fn default() -> Self {
+        Self { high_contrast: false, reduced_motion: false, show_coordinates: true }
+    }
+}
+
+impl ViewSettings {
+    pub fn load(path: &Path) -> io::Result<Self> {
+        let mut text = String::new();
+        fs::File::open(path)?.take(129).read_to_string(&mut text)?;
+        let mut lines = text.lines();
+        let invalid = || io::Error::new(io::ErrorKind::InvalidData, "invalid view settings");
+        if text.len() > 128 || lines.next() != Some("iago-view 1") {
+            return Err(invalid());
+        }
+        fn flag(line: Option<&str>, name: &str) -> Option<bool> {
+            let (key, value) = line?.split_once(' ')?;
+            if key != name { return None; }
+            match value { "true" => Some(true), "false" => Some(false), _ => None }
+        }
+        let result = Self {
+            high_contrast: flag(lines.next(), "high-contrast").ok_or_else(invalid)?,
+            reduced_motion: flag(lines.next(), "reduced-motion").ok_or_else(invalid)?,
+            show_coordinates: flag(lines.next(), "coordinates").ok_or_else(invalid)?,
+        };
+        if lines.next().is_some() { return Err(invalid()); }
+        Ok(result)
+    }
+
+    pub fn save(self, path: &Path) -> io::Result<()> {
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        let temporary = path.with_extension("tmp");
+        let content = format!(
+            "iago-view 1\nhigh-contrast {}\nreduced-motion {}\ncoordinates {}\n",
+            self.high_contrast, self.reduced_motion, self.show_coordinates
+        );
+        fs::write(&temporary, content)?;
+        fs::rename(&temporary, path)
+    }
+}
+
+pub fn view_settings_path() -> Option<PathBuf> {
+    data_dir().map(|dir| dir.join("view-settings.txt"))
+}
+
 /// Full path of the autosave file.
 pub fn save_path() -> Option<PathBuf> {
     data_dir().map(|dir| dir.join(SAVE_FILE))
