@@ -6,7 +6,7 @@ the conventions the codebase uses.
 ## Getting set up
 
 ```bash
-git clone https://github.com/James-HoneyBadger/Iago.git
+git clone https://github.com/HoneyBadgerUniverseLLC/Iago_Academy.git Iago
 cd Iago
 ./setup.sh                       # venv + editable install + tests
 .venv/bin/pip install pre-commit && .venv/bin/pre-commit install
