@@ -2,6 +2,8 @@
 
 # Iago
 
+[Project Wiki](https://github.com/HoneyBadgerUniverseLLC/Iago_Academy/wiki)
+
 A desktop Reversi (Othello) game with five difficulty levels, several board sizes, seven themes, hints, game analysis and saved games.
 
 ![Classic board](docs/images/board-classic.png)
