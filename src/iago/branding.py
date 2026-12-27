@@ -8,7 +8,7 @@ APP_NAME = "Iago"
 APP_SLUG = "iago"
 APP_TAGLINE = "Reversi, refined."
 VERSION = "4.0.1"
-COPYRIGHT = "© 2025 Honey Badger Universe LLC"
+COPYRIGHT = "© 2025 Honey Badger Universe"
 DATA_DIR_NAME = "iago"
 SAVE_FILE_EXTENSION = ".iago.json"
 
